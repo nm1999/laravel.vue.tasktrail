@@ -12,6 +12,8 @@ use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\OrganizationContactController;
 use App\Http\Controllers\Admin\ContactMessageController;
+use App\Http\Controllers\SuperAdmin\AccountController;
+use App\Http\Controllers\SuperAdmin\SuperAdminDashboardController;
 use Illuminate\Http\Request;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Artisan;
@@ -76,6 +78,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('/admin')->name('admin.')->gro
     Route::patch('/settings/notifications', [SettingsController::class,'updateNotifications'])->name('settings.notifications');
     Route::patch('/settings/security', [SettingsController::class,'updateSecurity'])->name('settings.security');
     Route::post('/logout', [AdminDashboardController::class,'logout'])->name('logout');
+});
+
+Route::middleware(['auth', 'role:super_admin'])->prefix('/super-admin')->name('super-admin.')->group(function () {
+    Route::get('/dashboard', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
+    Route::resource('/accounts', AccountController::class)->names('accounts');
+    Route::patch('/accounts/{account}/status', [AccountController::class, 'updateStatus'])->name('accounts.status');
+    Route::post('/logout', [SuperAdminDashboardController::class, 'logout'])->name('logout');
 });
 
 // Employee Routes (Protected)

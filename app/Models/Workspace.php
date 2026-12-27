@@ -21,7 +21,15 @@ class Workspace extends Model
         'slug',
         'public_id',
         'user_id',
+        'is_active',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+        ];
+    }
 
     /**
      * Get the owner of this workspace.

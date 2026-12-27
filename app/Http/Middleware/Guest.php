@@ -17,7 +17,13 @@ class Guest
     public function handle(Request $request, Closure $next): Response
     {
         if (Auth::check()) {
-            return redirect('/admin/dashboard');
+            $role = Auth::user()->roleName();
+
+            return redirect(
+                $role === 'super_admin'
+                    ? '/super-admin/dashboard'
+                    : ($role === 'admin' ? '/admin/dashboard' : '/employee/dashboard')
+            );
         }
 
         return $next($request);

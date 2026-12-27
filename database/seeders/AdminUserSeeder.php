@@ -14,21 +14,22 @@ class AdminUserSeeder extends Seeder
      */
     public function run(): void
     {
-        $admin = User::updateOrCreate(
-            ['email' => 'admin@tasktrail.test'],
+        $superAdmin = User::updateOrCreate(
+            ['email' => 'superadmin@tasktrail.test'],
             [
                 'firstname' => 'System',
-                'surname' => 'Admin',
+                'surname' => 'Super Admin',
                 'department' => 'Administration',
                 'password' => Hash::make('password123'),
                 'email_verified_at' => now(),
+                'is_active' => true,
             ]
         );
 
         UserRole::updateOrCreate(
             [
-                'user_id' => $admin->id,
-                'role' => 'admin',
+                'user_id' => $superAdmin->id,
+                'role' => 'super_admin',
             ],
             []
         );
