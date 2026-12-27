@@ -125,4 +125,14 @@ class User extends Authenticatable
     {
         return "{$this->firstname} {$this->surname}";
     }
+
+    public function roleName(): string
+    {
+        return $this->roles()->first()?->role ?? 'employee';
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->roles()->where('role', 'super_admin')->exists();
+    }
 }

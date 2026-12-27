@@ -13,10 +13,17 @@ class OrganizationRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_user_can_register_an_organization_and_become_its_admin(): void
+    public function test_super_admin_can_create_an_organization_account(): void
     {
-        $response = $this->post('/register', [
-            'account_type' => 'organization',
+        $superAdmin = User::create([
+            'firstname' => 'Platform',
+            'surname' => 'Admin',
+            'email' => 'platform@example.test',
+            'password' => 'password123',
+        ]);
+        UserRole::create(['user_id' => $superAdmin->id, 'role' => 'super_admin']);
+
+        $response = $this->actingAs($superAdmin)->post('/super-admin/accounts', [
             'organization_name' => 'Northwind Labs',
             'firstname' => 'Avery',
             'surname' => 'Stone',
@@ -25,8 +32,7 @@ class OrganizationRegistrationTest extends TestCase
             'password_confirmation' => 'password123',
         ]);
 
-        $response->assertRedirect('/admin/dashboard');
-        $this->assertAuthenticated();
+        $response->assertRedirect(route('super-admin.accounts.index'));
 
         $owner = User::where('email', 'avery@example.test')->firstOrFail();
         $this->assertSame('admin', $owner->roles()->firstOrFail()->role);
@@ -34,7 +40,7 @@ class OrganizationRegistrationTest extends TestCase
         $this->assertTrue(Str::isUuid($owner->workspace->public_id));
     }
 
-    public function test_multiple_organizations_can_register_independently(): void
+    public function test_public_registration_does_not_create_organizations(): void
     {
         $this->post('/register', [
             'account_type' => 'organization',
@@ -44,25 +50,8 @@ class OrganizationRegistrationTest extends TestCase
             'email' => 'avery@example.test',
             'password' => 'password123',
             'password_confirmation' => 'password123',
-        ])->assertRedirect('/admin/dashboard');
-
-        $this->post('/logout');
-
-        $this->post('/register', [
-            'account_type' => 'organization',
-            'organization_name' => 'Contoso',
-            'firstname' => 'Jordan',
-            'surname' => 'Lee',
-            'email' => 'jordan@example.test',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
-        ])->assertRedirect('/admin/dashboard');
-
-        $this->assertDatabaseCount('workspaces', 2);
-        $this->assertNotSame(
-            User::where('email', 'avery@example.test')->firstOrFail()->workspace->public_id,
-            User::where('email', 'jordan@example.test')->firstOrFail()->workspace->public_id,
-        );
+        ])->assertSessionHasErrors('account_type');
+        $this->assertDatabaseCount('workspaces', 0);
     }
 
     public function test_an_employee_can_register_under_an_organization_id(): void

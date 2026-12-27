@@ -38,8 +38,8 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $validated = $request->validate([
-            'account_type'          => 'required|in:organization,employee',
-            'organization_name'     => 'required_if:account_type,organization|nullable|string|max:255',
+            'account_type'          => 'required|in:employee',
+            'organization_name'     => 'nullable|string|max:255',
             'organization_id'       => 'required_if:account_type,employee|nullable|string|exists:workspaces,public_id',
             'firstname'             => 'required|string|max:255',
             'surname'               => 'required|string|max:255',
@@ -49,14 +49,9 @@ class AuthController extends Controller
         ]);
 
         [$user, $role] = DB::transaction(function () use ($validated) {
-            $workspace = null;
+            $workspace = Workspace::where('public_id', $validated['organization_id'])->firstOrFail();
+            abort_unless($workspace->is_active, 403, 'This account is currently suspended.');
             $role = 'employee';
-
-            if ($validated['account_type'] === 'organization') {
-                $role = 'admin';
-            } else {
-                $workspace = Workspace::where('public_id', $validated['organization_id'])->firstOrFail();
-            }
 
             $user = User::create([
                 'firstname'  => $validated['firstname'],
@@ -65,14 +60,6 @@ class AuthController extends Controller
                 'department' => $validated['department'] ?? null,
                 'password'   => Hash::make($validated['password']),
             ]);
-
-            if ($role === 'admin') {
-                $workspace = $user->workspaces()->create([
-                    'name' => $validated['organization_name'],
-                    'slug' => Str::slug($validated['organization_name']).'-'.Str::lower(Str::random(8)),
-                    'public_id' => (string) Str::uuid(),
-                ]);
-            }
 
             $user->workspace()->associate($workspace);
             $user->save();
@@ -114,9 +101,25 @@ class AuthController extends Controller
             $user = Auth::user();
 
             // Check user role and redirect accordingly
-            $role = $user->roles()->first()?->role ?? 'employee';
+            $role = $user->roleName();
 
-            if ($role === 'admin') {
+            if (! $user->is_active) {
+                Auth::logout();
+                throw ValidationException::withMessages([
+                    'email' => ['This user account is inactive.'],
+                ]);
+            }
+
+            if ($user->workspace && ! $user->workspace->is_active) {
+                Auth::logout();
+                throw ValidationException::withMessages([
+                    'email' => ['This organization account is suspended.'],
+                ]);
+            }
+
+            if ($role === 'super_admin') {
+                return redirect()->intended('/super-admin/dashboard');
+            } elseif ($role === 'admin') {
                 return redirect()->intended('/admin/dashboard');
             } else {
                 return redirect()->intended('/employee/dashboard');

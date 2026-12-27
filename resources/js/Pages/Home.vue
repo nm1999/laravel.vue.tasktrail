@@ -137,11 +137,6 @@ async function signIn() {
             },
             onSuccess: (res) => {
                 console.log(res);
-                if(res.props.auth.user.role === 'admin') {
-                    router.get('/admin/dashboard');
-                } else if(res.props.auth.user.role === 'employee') {
-                    router.get('/employee/dashboard');
-                }
             }
         });
     } catch (error) {
